@@ -78,6 +78,17 @@ double calib_value(const std::map<std::string, double>& calib, const std::string
   return it->second;
 }
 
+// Older calibration files have per-resolution TY_<RES>/TZ_<RES>; newer ones have a
+// single TY/TZ. zed-open-capture reads 0 when neither is present.
+double stereo_offset(const std::map<std::string, double>& calib, const std::string& axis,
+                     const std::string& res) {
+  for (const auto& key : {"stereo:" + axis + "_" + res, "stereo:" + axis}) {
+    const auto it = calib.find(key);
+    if (it != calib.end()) return it->second;
+  }
+  return 0.0;
+}
+
 // The ZED's HID interface (sensors) carries the camera serial number; the UVC
 // interface does not.
 std::string find_serial_number() {
@@ -190,9 +201,8 @@ ZedCpu::ZedCpu(viam::sdk::Dependencies /*deps*/, viam::sdk::ResourceConfig cfg)
   cam("left", K_l, D_l);
   cam("right", K_r, D_r);
   baseline_mm_ = calib_value(calib, "stereo:baseline");
-  const cv::Mat T =
-      (cv::Mat_<double>(3, 1) << baseline_mm_, calib_value(calib, "stereo:ty_" + calib_res),
-       calib_value(calib, "stereo:tz_" + calib_res));
+  const cv::Mat T = (cv::Mat_<double>(3, 1) << baseline_mm_, stereo_offset(calib, "ty", calib_res),
+                     stereo_offset(calib, "tz", calib_res));
   const cv::Mat r_vec =
       (cv::Mat_<double>(3, 1) << calib_value(calib, "stereo:rx_" + calib_res),
        calib_value(calib, "stereo:cv_" + calib_res), calib_value(calib, "stereo:rz_" + calib_res));
