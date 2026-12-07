@@ -48,6 +48,7 @@ class ZedCpu final : public viam::sdk::Camera {
   cv::Size eye_size_;
   cv::Mat map_lx_, map_ly_, map_rx_, map_ry_;
   double fx_ = 0, fy_ = 0, cx_ = 0, cy_ = 0, baseline_mm_ = 0;
+  float max_depth_mm_ = 10000;
   cv::Ptr<cv::StereoSGBM> matcher_;
 
   std::mutex frame_mu_;
