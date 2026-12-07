@@ -58,6 +58,8 @@ class ViamZed(ConanFile):
     def requirements(self):
         self.requires("viam-cpp-sdk/0.45.0")
         self.requires("opencv/4.14.0")
+        # Static turbojpeg for the ZED SDK binary, so it doesn't need the host's libturbojpeg.
+        self.requires("libjpeg-turbo/3.2.1")
         # Pin transitive deps to versions with prebuilt binaries (avoid slow source builds).
         self.requires("grpc/1.72.0", override=True)
         self.requires("protobuf/5.27.0", override=True)

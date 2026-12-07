@@ -14,7 +14,7 @@ A camera driver for USB ZED cameras (ZED Mini, ZED 2, ZED 2i) on hosts **without
 
 Depth is noisier and has more holes than the ZED SDK's, especially on blank or shiny surfaces.
 
-The module picks its binary at startup: hosts where the ZED SDK and CUDA libraries load run the SDK build (`zed2i`, `zedx`). Other hosts run the CPU build, which serves only `zed-cpu`.
+Every package includes a CPU-only build, and `run.sh` picks the binary at startup. If the ZED SDK build's libraries (ZED SDK, CUDA) all load, it runs that build, which serves `zed2i`, `zedx` and `zed-cpu`. Otherwise it runs the CPU-only build, which serves only `zed-cpu`. The module log shows which build started and, after a fallback, which libraries were missing.
 
 On first start the model downloads the calibration file for the camera's serial number from `calib.stereolabs.com` and caches it in the module's data directory. The host needs internet access once, or you set `calibration_file`.
 
@@ -40,3 +40,17 @@ On first start the model downloads the calibration file for the camera's serial 
 Set the camera's log level to `debug` (`"log_configuration": {"level": "debug"}`) to log how long stereo matching takes for each frame. On an 8-core x86 host it takes about 30 ms at `vga` with the default settings.
 
 The camera returns rectified left `color` (JPEG) and `depth` (millimeters, 0 = no data) images, plus a colored point cloud in meters. The intrinsics it reports are for the rectified left image.
+
+## Releases
+
+Publishing a GitHub release runs `.github/workflows/deploy.yml`, which uploads three packages per version:
+
+| Platform | Tags | Contents | Runs on |
+|---|---|---|---|
+| `linux/amd64` | none | ZED SDK build + CPU-only build | any x86_64 host |
+| `linux/arm64` | `jetpack:6` | ZED SDK build (L4T 36.4) + CPU-only build | Jetsons on JetPack 6 |
+| `linux/arm64` | none | CPU-only build | other arm64 hosts (Raspberry Pi, etc.) |
+
+viam-server reports `jetpack:<N>` from the installed L4T release, so Jetsons can be told apart reliably. amd64 isn't split by the `cuda:true` tag, because viam-server only reports that tag when `nvcc` is on its `PATH`. Most GPU hosts don't have that, so they would quietly get a CPU-only package. The combined package with runtime selection avoids the problem.
+
+To build a CPU-only package locally (no CUDA or ZED SDK needed), run `ZED_CPU_ONLY=1 make setup && make module.tar.gz`.

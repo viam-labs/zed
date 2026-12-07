@@ -18,6 +18,8 @@ find_package(Threads REQUIRED)
 find_package(viam-cpp-sdk REQUIRED)
 
 find_package(OpenCV REQUIRED)
+find_package(libjpeg-turbo REQUIRED)
+set(OPENCV_LIBS opencv_core opencv_imgproc opencv_imgcodecs opencv_videoio opencv_calib3d)
 
 # CPU-only build: no ZED SDK or CUDA. Used on hosts without an NVIDIA GPU.
 add_executable(viam-camera-zed-cpu
@@ -29,7 +31,7 @@ target_link_libraries(viam-camera-zed-cpu
     PRIVATE
         viam-cpp-sdk::viamsdk
         Threads::Threads
-        opencv_core opencv_imgproc opencv_imgcodecs opencv_videoio opencv_calib3d
+        ${OPENCV_LIBS}
 )
 install(TARGETS viam-camera-zed-cpu DESTINATION .)
 install(FILES meta.json DESTINATION .)
@@ -49,9 +51,10 @@ if(NOT ZED_FOUND)
     message(WARNING "ZED SDK or CUDA not found: building only viam-camera-zed-cpu")
     return()
 endif()
-find_library(TURBOJPEG_LIB turbojpeg REQUIRED)
 
-set(ZED_EXTRA_LINK_OPTIONS "")
+# Keep symbols from static archives (libjpeg-turbo, OpenCV) out of the dynamic
+# symbol table, so they can't interpose on libraries the ZED SDK loads itself.
+set(ZED_EXTRA_LINK_OPTIONS "-Wl,--exclude-libs,ALL")
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
     # Jetson-specific NvBufSurface libs live in /usr/lib/aarch64-linux-gnu/tegra
     # and are hardware-locked to real Tegra chips (mounted in via nvidia-runtime
@@ -65,6 +68,7 @@ add_executable(viam-camera-zed
     src/module/main.cpp
     src/module/zed_camera.cpp
     src/module/zed_x.cpp
+    src/module/zed_cpu.cpp
 )
 target_compile_features(viam-camera-zed PRIVATE cxx_std_17)
 target_compile_definitions(viam-camera-zed PRIVATE VIAM_ZED_SDK)
@@ -77,7 +81,8 @@ target_link_libraries(viam-camera-zed
         ${ZED_LIBRARIES}
         CUDA::cudart
         CUDA::cuda_driver
-        ${TURBOJPEG_LIB}
+        libjpeg-turbo::turbojpeg-static
+        ${OPENCV_LIBS}
         ${CMAKE_DL_LIBS}
 )
 
