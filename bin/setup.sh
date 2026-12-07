@@ -52,12 +52,14 @@ if [[ ${OS} == "linux" ]]; then
 
     ARCH=$(uname -m)
 
+    # ZED_CPU_ONLY=1 skips CUDA and the ZED SDK; the build then produces only
+    # viam-camera-zed-cpu (the viam:zed:zed-cpu model).
     # CUDA: Jetson ships it via JetPack. x86_64 hosts (CI runners) install cuda-toolkit-12-6
     # plus NVIDIA driver user-space libs (libcuda, libnvcuvid, libnvidia-encode) so ZED SDK
     # can link without a physical GPU. NVIDIA's repository and the ZED installer are both
     # per Ubuntu release; the 22.04 packages need libssl3, which 20.04 does not carry.
     UBUNTU_VERSION="$(. /etc/os-release && echo "${VERSION_ID//./}")"
-    if [[ "${ARCH}" == "x86_64" ]] && ! command -v nvcc >/dev/null 2>&1; then
+    if [[ -z "${ZED_CPU_ONLY:-}" && "${ARCH}" == "x86_64" ]] && ! command -v nvcc >/dev/null 2>&1; then
         wget -qO /tmp/cuda-keyring.deb \
             "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu${UBUNTU_VERSION}/x86_64/cuda-keyring_1.1-1_all.deb"
         sudo dpkg -i /tmp/cuda-keyring.deb
@@ -71,7 +73,7 @@ if [[ ${OS} == "linux" ]]; then
     fi
 
     # ZED SDK 5.0. Pinned to L4T36.4 on Jetson; CUDA 12 build for the host's Ubuntu release on x86_64.
-    if [ ! -d /usr/local/zed ]; then
+    if [[ -z "${ZED_CPU_ONLY:-}" && ! -d /usr/local/zed ]]; then
         if [[ "${ARCH}" == "aarch64" ]]; then
             ZED_URL="https://download.stereolabs.com/zedsdk/5.0/l4t36.4/jetsons"
             ZED_RUN="/tmp/ZED_SDK_Tegra_L4T36.4_v5.0.run"

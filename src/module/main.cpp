@@ -1,6 +1,5 @@
 #include <iostream>
 #include <memory>
-#include <sl/Camera.hpp>
 #include <string>
 #include <utility>
 #include <vector>
@@ -8,18 +7,24 @@
 #include <viam/sdk/components/camera.hpp>
 #include <viam/sdk/module/service.hpp>
 
+#ifdef VIAM_ZED_SDK
+#include <sl/Camera.hpp>
+
 #include "zed_camera.hpp"
 #include "zed_x.hpp"
+#endif
+#include "zed_cpu.hpp"
 
 namespace vsdk = ::viam::sdk;
 
 int serve(int argc, char** argv) try {
   vsdk::Instance inst;
 
+  std::vector<std::shared_ptr<vsdk::ModelRegistration>> registrations;
+
+#ifdef VIAM_ZED_SDK
   VIAM_SDK_LOG(info) << "[serve] ZED SDK version: " << sl::Camera::getSDKVersion();
   VIAM_SDK_LOG(info) << "[serve] Starting ZED module";
-
-  std::vector<std::shared_ptr<vsdk::ModelRegistration>> registrations;
 
   registrations.push_back(std::make_shared<vsdk::ModelRegistration>(
       vsdk::API::get<vsdk::Camera>(), zed::Zed2i::model,
@@ -34,6 +39,16 @@ int serve(int argc, char** argv) try {
         return std::make_unique<zed::ZedX>(std::move(deps), std::move(cfg));
       },
       &zed::ZedX::validate));
+#else
+  VIAM_SDK_LOG(info) << "[serve] Starting ZED module (CPU-only, no ZED SDK)";
+#endif
+
+  registrations.push_back(std::make_shared<vsdk::ModelRegistration>(
+      vsdk::API::get<vsdk::Camera>(), zed::ZedCpu::model,
+      [](vsdk::Dependencies deps, vsdk::ResourceConfig cfg) {
+        return std::make_unique<zed::ZedCpu>(std::move(deps), std::move(cfg));
+      },
+      &zed::ZedCpu::validate));
 
   auto module_service = std::make_shared<vsdk::ModuleService>(argc, argv, std::move(registrations));
   module_service->serve();

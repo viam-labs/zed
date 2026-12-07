@@ -20,6 +20,13 @@
       "short_description": "Stereolabs ZED X driver: RGB, depth, and pointclouds"
     },
     {
+      "api": "rdk:component:camera",
+      "model": "viam:zed:zed-cpu",
+      "description": "CPU-only driver for USB ZED cameras (ZED Mini, ZED 2, ZED 2i) on hosts without an NVIDIA GPU. Rectifies the UVC stereo stream with the factory calibration and computes depth with OpenCV StereoSGBM. Lower depth quality than the ZED SDK models.",
+      "markdown_link": "README.md#model-viamzedzed-cpu",
+      "short_description": "ZED driver without CUDA: RGB, depth, and pointclouds via OpenCV"
+    },
+    {
       "api": "rdk:service:discovery",
       "model": "viam:zed:discovery",
       "description": "Discovery service for connected Stereolabs ZED cameras",
@@ -27,7 +34,7 @@
       "short_description": "Discovery service for connected Stereolabs ZED cameras"
     }
   ],
-  "entrypoint": "viam-camera-zed",
+  "entrypoint": "run.sh",
   "first_run": "./first_run.sh",
   "build": {
     "setup": "make setup",
