@@ -45,6 +45,7 @@ if [[ ${OS} == "linux" ]]; then
         pkg-config \
         software-properties-common \
         libusb-1.0-0-dev \
+        libturbojpeg0-dev \
         libpng-dev \
         libopenblas-dev \
         zstd
