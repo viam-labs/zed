@@ -37,6 +37,6 @@ On first start the model downloads the calibration file for the camera's serial 
 | `max_depth_mm` | int | `10000` | Depths beyond this are dropped. Distant points come from sub-pixel disparities and are mostly noise. |
 | `uniqueness_ratio` | int | `5` | StereoSGBM uniqueness margin in percent. Raise it to drop ambiguous matches. |
 
-Set the module's log level to `debug` to log how long stereo matching takes for each frame, which helps when tuning.
+Set the camera's log level to `debug` (`"log_configuration": {"level": "debug"}`) to log how long stereo matching takes for each frame. On an 8-core x86 host it takes about 30 ms at `vga` with the default settings.
 
 The camera returns rectified left `color` (JPEG) and `depth` (millimeters, 0 = no data) images, plus a colored point cloud in meters. The intrinsics it reports are for the rectified left image.
