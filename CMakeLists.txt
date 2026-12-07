@@ -51,7 +51,11 @@ if(NOT ZED_FOUND)
     return()
 endif()
 # System turbojpeg, not conan's: libsl_zed.so links the system libturbojpeg itself.
-find_library(TURBOJPEG_LIB turbojpeg REQUIRED)
+# Search only system directories; conan's static libturbojpeg.a (an OpenCV
+# dependency) is on the default search path and would otherwise win.
+find_library(TURBOJPEG_LIB turbojpeg REQUIRED
+    PATHS /usr/lib/${CMAKE_LIBRARY_ARCHITECTURE} /usr/lib /usr/local/lib
+    NO_DEFAULT_PATH)
 
 # Keep symbols from static archives (OpenCV and its libjpeg) out of the dynamic
 # symbol table, so they can't interpose on the system libturbojpeg and other
