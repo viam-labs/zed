@@ -34,6 +34,9 @@ On first start the model downloads the calibration file for the camera's serial 
 | `calibration_file` | string | downloaded | Path to a Stereolabs `SN<serial>.conf` file. |
 | `num_disparities` | int | `96` | StereoSGBM disparity search range, a multiple of 16. Raise it to see closer objects; this costs CPU. |
 | `block_size` | int | `3` | StereoSGBM matching block size, an odd number. Larger values are smoother but blur edges. |
+| `max_depth_mm` | int | `10000` | Depths beyond this are dropped. Distant points come from sub-pixel disparities and are mostly noise. |
 | `uniqueness_ratio` | int | `5` | StereoSGBM uniqueness margin in percent. Raise it to drop ambiguous matches. |
+
+Set the module's log level to `debug` to log how long stereo matching takes for each frame, which helps when tuning.
 
 The camera returns rectified left `color` (JPEG) and `depth` (millimeters, 0 = no data) images, plus a colored point cloud in meters. The intrinsics it reports are for the rectified left image.

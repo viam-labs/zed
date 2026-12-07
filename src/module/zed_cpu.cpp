@@ -218,6 +218,8 @@ ZedCpu::ZedCpu(viam::sdk::Dependencies /*deps*/, viam::sdk::ResourceConfig cfg)
   cy_ = P1.at<double>(1, 2);
   // <---- Rectification
 
+  max_depth_mm_ = static_cast<float>(int_attr(attrs, "max_depth_mm", 10000));
+
   // Defaults from zed-open-capture's StereoSgbmPar; tune per scene.
   const int block = int_attr(attrs, "block_size", 3);
   const int num_disp = int_attr(attrs, "num_disparities", 96);
@@ -292,7 +294,13 @@ ZedCpu::Frame ZedCpu::next_frame(bool want_depth) {
   cv::cvtColor(right, right_gray, cv::COLOR_BGR2GRAY);
   {
     std::lock_guard<std::mutex> lock(process_mu_);
+    const auto start = std::chrono::steady_clock::now();
     matcher_->compute(left_gray, right_gray, disp16);
+    VIAM_RESOURCE_LOG(debug) << "stereo matching took "
+                             << std::chrono::duration_cast<std::chrono::milliseconds>(
+                                    std::chrono::steady_clock::now() - start)
+                                    .count()
+                             << " ms";
   }
   disp16.convertTo(disp, CV_32F, 1.0 / 16.0);  // SGBM disparity has 4 fractional bits
 
@@ -302,7 +310,9 @@ ZedCpu::Frame ZedCpu::next_frame(bool want_depth) {
     const float* d = disp.ptr<float>(y);
     float* z = out.depth.ptr<float>(y);
     for (int x = 0; x < disp.cols; ++x) {
-      if (d[x] > 0.0f) z[x] = num / d[x];
+      if (d[x] <= 0.0f) continue;
+      const float depth = num / d[x];
+      if (depth <= max_depth_mm_) z[x] = depth;
     }
   }
   return out;
