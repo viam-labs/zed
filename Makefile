@@ -20,7 +20,7 @@ else
     export PKG_CONFIG_PATH := $(PKG_CONFIG_PATH):$(DEFAULT_PKG_CONFIG_PATH)
 endif
 
-export CONAN_FLAGS := -s:a build_type=Release -s:a compiler.cppstd=17
+export CONAN_FLAGS := -s:a build_type=Release -s:a compiler.cppstd=20
 
 .PHONY: build setup clean lint conan-pkg
 
