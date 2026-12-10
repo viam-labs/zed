@@ -91,6 +91,10 @@ if [[ ${OS} == "linux" ]]; then
         "${ZED_RUN}" -- silent skip_tools skip_python
         rm "${ZED_RUN}"
     fi
+
+    # ZED SDK 5.0's Camera.hpp declares constructors as Vector2<T>(...), a template-id that
+    # C++20 rejects (CWG 2237). Outside the install guard so a cached SDK gets patched too.
+    sudo sed -i -E 's/(_FCT_CPU_GPU_[[:space:]]+Vector[234])<T>\(/\1(/' /usr/local/zed/include/sl/Camera.hpp
 elif [[ ${OS} == "darwin" ]]; then
     if ! command -v brew >/dev/null 2>&1; then
         echo "Homebrew not found. Please install it first: https://brew.sh/"
