@@ -43,12 +43,13 @@ The camera returns rectified left `color` (JPEG) and `depth` (millimeters, 0 = n
 
 ## Releases
 
-Publishing a GitHub release runs `.github/workflows/deploy.yml`, which uploads three packages per version:
+Publishing a GitHub release runs `.github/workflows/deploy.yml`, which uploads four packages per version:
 
 | Platform | Tags | Contents | Runs on |
 |---|---|---|---|
 | `linux/amd64` | none | ZED SDK build + CPU-only build | any x86_64 host |
 | `linux/arm64` | `jetpack:6` | ZED SDK build (L4T 36.4) + CPU-only build | Jetsons on JetPack 6 |
+| `linux/arm64` | `jetpack:7` | ZED SDK 5.3 build (L4T 38.4, CUDA 13) + CPU-only build | Jetson Thor on JetPack 7 |
 | `linux/arm64` | none | CPU-only build | other arm64 hosts (Raspberry Pi, etc.) |
 
 viam-server reports `jetpack:<N>` from the installed L4T release, so Jetsons can be told apart reliably. amd64 isn't split by the `cuda:true` tag, because viam-server only reports that tag when `nvcc` is on its `PATH`. Most GPU hosts don't have that, so they would quietly get a CPU-only package. The combined package with runtime selection avoids the problem.

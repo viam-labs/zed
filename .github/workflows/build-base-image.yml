@@ -14,6 +14,15 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04-arm
+    strategy:
+      matrix:
+        include:
+          # JetPack 6 (L4T 36.4)
+          - dockerfile: etc/Dockerfile.zed-base-l4t
+            image: viam-cpp-base-l4t
+          # JetPack 7 (Thor, L4T 38+)
+          - dockerfile: etc/Dockerfile.zed-base-l4t-jp7
+            image: viam-cpp-base-l4t-jp7
     steps:
       # actions/checkout@v6.0.2
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -27,9 +36,9 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: etc/Dockerfile.zed-base-l4t
+          file: ${{ matrix.dockerfile }}
           platforms: linux/arm64
           push: true
           tags: |
-            ghcr.io/viam-labs/zed/viam-cpp-base-l4t:${{ inputs.version }}
-            ghcr.io/viam-labs/zed/viam-cpp-base-l4t:latest
+            ghcr.io/viam-labs/zed/${{ matrix.image }}:${{ inputs.version }}
+            ghcr.io/viam-labs/zed/${{ matrix.image }}:latest

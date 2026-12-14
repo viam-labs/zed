@@ -72,11 +72,19 @@ if [[ ${OS} == "linux" ]]; then
         rm /tmp/cuda-keyring.deb
     fi
 
-    # ZED SDK 5.0. Pinned to L4T36.4 on Jetson; CUDA 12 build for the host's Ubuntu release on x86_64.
+    # ZED SDK 5.0. Pinned to L4T36.4 on JetPack 6; CUDA 12 build for the host's Ubuntu release on x86_64.
+    # JetPack 7 (Thor, L4T R38+, CUDA 13) gets ZED SDK 5.3 for L4T38.4, the newest Tegra build
+    # Stereolabs publishes; it also runs on L4T R39.
     if [[ -z "${ZED_CPU_ONLY:-}" && ! -d /usr/local/zed ]]; then
         if [[ "${ARCH}" == "aarch64" ]]; then
-            ZED_URL="https://download.stereolabs.com/zedsdk/5.0/l4t36.4/jetsons"
-            ZED_RUN="/tmp/ZED_SDK_Tegra_L4T36.4_v5.0.run"
+            L4T_MAJOR="$(sed -n 's/^# R\([0-9]*\).*/\1/p' /etc/nv_tegra_release 2>/dev/null)"
+            if [[ "${L4T_MAJOR:-0}" -ge 38 ]]; then
+                ZED_URL="https://download.stereolabs.com/zedsdk/5.3/l4t38.4/jetsons"
+                ZED_RUN="/tmp/ZED_SDK_Tegra_L4T38.4_v5.3.run"
+            else
+                ZED_URL="https://download.stereolabs.com/zedsdk/5.0/l4t36.4/jetsons"
+                ZED_RUN="/tmp/ZED_SDK_Tegra_L4T36.4_v5.0.run"
+            fi
         else
             ZED_URL="https://download.stereolabs.com/zedsdk/5.0/cu12/ubuntu${UBUNTU_VERSION%??}"
             ZED_RUN="/tmp/ZED_SDK_Ubuntu${UBUNTU_VERSION%??}_v5.0.run"
