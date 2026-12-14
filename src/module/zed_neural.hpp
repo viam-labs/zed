@@ -8,23 +8,29 @@
 
 namespace zed {
 
-// NEURAL depth runs in the SDK's libsl_ai.so, which needs TensorRT. Without TensorRT,
-// sl::Camera::open fails only after the camera stream has started, and the SDK then
-// segfaults in close() (ZED SDK 5.3.1), killing the whole module. Loading libsl_ai.so
-// before open turns a missing TensorRT into a configuration error. RTLD_LAZY checks only
-// that the library and the libraries it needs load.
+// NEURAL depth needs TensorRT. Without it, sl::Camera::open fails only after the camera
+// stream has started, and the SDK then segfaults in close() (ZED SDK 5.3.1), killing the
+// whole module. Load what the SDK loads before open, so a missing TensorRT is a configuration
+// error instead:
+// - libnvinfer.so: the SDK dlopens this unversioned name, which only TensorRT's -dev
+//   package (libnvinfer-dev) installs. The runtime package alone isn't enough.
+// - libsl_ai.so: the SDK's NEURAL engine, which links libnvinfer, its plugins and the ONNX
+//   parser.
+// RTLD_LAZY checks only that each library and the libraries it needs load.
 inline void require_neural_depth_libs(sl::DEPTH_MODE mode) {
   if (mode != sl::DEPTH_MODE::NEURAL) {
     return;
   }
-  void* handle = dlopen("libsl_ai.so", RTLD_LAZY | RTLD_LOCAL);
-  if (handle == nullptr) {
-    throw std::runtime_error(
-        std::string(
-            "depth_mode neural needs TensorRT, but the ZED SDK's libsl_ai.so can't load: ") +
-        dlerror());
+  for (const char* lib : {"libnvinfer.so", "libsl_ai.so"}) {
+    void* handle = dlopen(lib, RTLD_LAZY | RTLD_LOCAL);
+    if (handle == nullptr) {
+      throw std::runtime_error(
+          std::string("depth_mode neural needs TensorRT, including its -dev package "
+                      "(libnvinfer-dev), but ") +
+          lib + " can't load: " + dlerror());
+    }
+    dlclose(handle);
   }
-  dlclose(handle);
 }
 
 }  // namespace zed
