@@ -1,0 +1,47 @@
+# Base image for JetPack 7 (Jetson Thor, L4T R38+) module builds.
+# JetPack 7 has no l4t-jetpack image: Thor runs the standard arm64 (SBSA) CUDA userspace.
+# CUDA 13.0 + ZED SDK 5.3 for L4T 38.4 pre-installed.
+# Bumping CUDA or ZED SDK requires bumping the image tag in deploy.yml.
+FROM nvcr.io/nvidia/cuda:13.0.2-devel-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        autoconf \
+        automake \
+        build-essential \
+        ca-certificates \
+        cmake \
+        cmake-data \
+        curl \
+        g++ \
+        gdb \
+        git \
+        gnupg \
+        less \
+        libssl-dev \
+        libudev-dev \
+        lsb-release \
+        ninja-build \
+        pkg-config \
+        python3 \
+        python3-pip \
+        python3-venv \
+        software-properties-common \
+        sudo \
+        wget \
+        zstd \
+    && rm -rf /var/lib/apt/lists/*
+
+# The ZED Tegra installer reads the L4T release from this file, which only exists
+# on a real Jetson. Stereolabs' own Docker images write it the same way.
+RUN echo "# R38 (release), REVISION: 4.0" > /etc/nv_tegra_release
+
+# ZED SDK 5.3 for L4T 38.4. Silent install; skip tools/python (not needed for
+# module builds).
+RUN wget -q -O /tmp/zed.run \
+        https://download.stereolabs.com/zedsdk/5.3/l4t38.4/jetsons \
+    && chmod +x /tmp/zed.run \
+    && /tmp/zed.run -- silent skip_tools skip_python \
+    && rm /tmp/zed.run \
+    && rm -rf /var/lib/apt/lists/*

@@ -84,8 +84,45 @@ jobs:
           name: module-linux-arm64
           path: module.tar.gz
 
+  # JetPack 7 (Jetson Thor): CUDA 13 and ZED SDK 5.3 for L4T 38.4.
+  build-arm64-jp7:
+    runs-on: ubuntu-22.04-arm
+    container:
+      image: ghcr.io/viam-labs/zed/viam-cpp-base-l4t-jp7:0.0.1
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # actions/checkout@v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Cache Conan packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.conan2
+          key: conan-Linux-linux/arm64-jp7-${{ hashFiles('conanfile.py') }}
+          restore-keys: |
+            conan-Linux-linux/arm64-jp7-
+
+      - name: Setup
+        run: make setup
+
+      - name: Build module.tar.gz
+        run: make module.tar.gz
+
+      - name: Verify build artifact
+        run: |
+          test -f module.tar.gz
+          tar tzf module.tar.gz | sort
+
+      - name: Upload module artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: module-linux-arm64-jp7
+          path: module.tar.gz
+
   # Non-Jetson arm64 (Raspberry Pi and the like): no CUDA or ZED SDK, so only the
-  # viam:zed:zed-cpu model. Uploaded untagged; Jetsons get the jetpack:6 package.
+  # viam:zed:zed-cpu model. Uploaded untagged; Jetsons get the jetpack:6 or jetpack:7 package.
   build-arm64-cpu:
     runs-on: ubuntu-22.04-arm
     env:
@@ -121,7 +158,7 @@ jobs:
           path: module.tar.gz
 
   publish:
-    needs: [build-amd64, build-arm64, build-arm64-cpu]
+    needs: [build-amd64, build-arm64, build-arm64-jp7, build-arm64-cpu]
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -137,6 +174,9 @@ jobs:
           - platform: linux/arm64
             artifact-name: module-linux-arm64
             tags: "jetpack:6"
+          - platform: linux/arm64
+            artifact-name: module-linux-arm64-jp7
+            tags: "jetpack:7"
           - platform: linux/arm64
             artifact-name: module-linux-arm64-cpu
             tags: ""

@@ -11,6 +11,8 @@
 #include <string>
 #include <type_traits>
 
+#include "zed_neural.hpp"
+
 namespace zed {
 
 namespace {
@@ -128,6 +130,7 @@ ZedX::ZedX(viam::sdk::Dependencies /*deps*/, viam::sdk::ResourceConfig cfg)
     VIAM_RESOURCE_LOG(info) << "binding to camera S/N " << sn;
   }
 
+  require_neural_depth_libs(config.depth_mode);
   const auto err = camera_.open(params);
   if (err != sl::ERROR_CODE::SUCCESS) {
     const std::string msg = "sl::Camera::open failed: " + std::string(sl::toString(err).c_str());

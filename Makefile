@@ -32,12 +32,15 @@ clean:
 setup:
 	bin/setup.sh
 
+# Everything builds from source except the cmake tool package, which is taken
+# prebuilt where the remote has a binary and built otherwise (no armv8 cmake/4.x).
 conan-pkg:
 	test -f ./venv/bin/activate && . ./venv/bin/activate; \
 	conan create . \
 	$(CONAN_FLAGS) \
 	--build="*" \
-	--build="~cmake/*"
+	--build="~cmake/*" \
+	--build="missing:cmake/*"
 
 module.tar.gz: conan-pkg meta.json
 	test -f ./venv/bin/activate && . ./venv/bin/activate; \
